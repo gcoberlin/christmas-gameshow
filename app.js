@@ -208,5 +208,230 @@ if (tvMode) {
   sessionStorage.removeItem(STORE);
 }
 
+// TV SHOW – Animationen und Sound
+const tvRender = render;
+let lastShowRound = '';
+let tvAudio = null;
+let tvSound = false;
+
+function showTone(freq, duration, delay = 0) {
+  if (!tvSound || !tvAudio) return;
+  const osc = tvAudio.createOscillator();
+  const gain = tvAudio.createGain();
+  const start = tvAudio.currentTime + delay;
+
+  osc.type = 'triangle';
+  osc.frequency.value = freq;
+  gain.gain.setValueAtTime(0.12, start);
+  gain.gain.exponentialRampToValueAtTime(
+    0.001, start + duration
+  );
+
+  osc.connect(gain);
+  gain.connect(tvAudio.destination);
+  osc.start(start);
+  osc.stop(start + duration);
+}
+
+function showConfetti() {
+  const colors = [
+    '#f6d58c', '#ffffff', '#e85454', '#55c98b'
+  ];
+
+  for (let i = 0; i < 100; i++) {
+    const piece = document.createElement('div');
+
+    Object.assign(piece.style, {
+      position: 'fixed',
+      top: '-20px',
+      left: Math.random() * 100 + 'vw',
+      width: '10px',
+      height: '16px',
+      background: colors[i % colors.length],
+      zIndex: '9999',
+      pointerEvents: 'none'
+    });
+
+    document.body.appendChild(piece);
+
+    const animation = piece.animate([
+      { transform: 'translateY(0) rotate(0deg)' },
+      { transform: 'translateY(110vh) rotate(720deg)' }
+    ], {
+      duration: 2000 + Math.random() * 2500,
+      delay: Math.random() * 700
+    });
+
+    animation.onfinish = () => piece.remove();
+    animation.oncancel = () => piece.remove();
+  }
+}
+
+function countUp(el, value) {
+  const start = performance.now();
+
+  function frame(now) {
+    if (!el.isConnected) return;
+
+    const p = Math.min((now - start) / 1800, 1);
+    el.textContent = fmt(
+      p === 1 ? value : value * (1 - Math.pow(1-p, 3))
+    );
+
+    if (p < 1) requestAnimationFrame(frame);
+  }
+
+  requestAnimationFrame(frame);
+}
+
+function soundButton() {
+  const button = document.createElement('button');
+  button.className = 'btn small secondary';
+  button.textContent = tvSound ? '🔊' : '🔇 Ton aktivieren';
+
+  Object.assign(button.style, {
+    position: 'fixed',
+    bottom: '12px',
+    right: '12px',
+    zIndex: '10000',
+    opacity: '0.75'
+  });
+
+  button.onclick = async () => {
+    try {
+      if (!tvAudio) {
+        tvAudio = new AudioContext();
+      }
+
+      await tvAudio.resume();
+      tvSound = !tvSound;
+      button.textContent = tvSound
+        ? '🔊'
+        : '🔇 Ton aktivieren';
+
+      if (tvSound) showTone(660, 0.2);
+    } catch (e) {
+      notify('Ton konnte nicht aktiviert werden.');
+    }
+  };
+
+  root.appendChild(button);
+}
+
+render = function() {
+  tvRender();
+
+  if (!tvMode || !room || session?.role !== 'host') {
+    return;
+  }
+
+  soundButton();
+
+  const s = room.state;
+
+  if (s.phase !== 'reveal') return;
+
+  const h = s.history.find(x => x.index === s.current);
+  if (!h) return;
+
+  const key = session.code + ':' + s.current;
+
+  if (lastShowRound === key) return;
+  lastShowRound = key;
+
+  const cards = [...document.querySelectorAll('.labelbox')];
+  const winner = $('.winner');
+  const resultPanel = winner?.closest('.panel');
+
+  if (!resultPanel || cards.length < 2) return;
+
+  const overlay = document.createElement('div');
+
+  Object.assign(overlay.style, {
+    position: 'fixed',
+    inset: '0',
+    background: '#082a23',
+    color: '#f6d58c',
+    display: 'flex',
+    flexDirection: 'column',
+    alignItems: 'center',
+    justifyContent: 'center',
+    zIndex: '9998',
+    fontFamily: 'Outfit, sans-serif',
+    fontWeight: '900'
+  });
+
+  overlay.innerHTML = `
+    <div style="font-size:4vw">🥁 DIE AUFLÖSUNG</div>
+    <div id="show-countdown" style="font-size:18vw">3</div>
+  `;
+
+  root.appendChild(overlay);
+  resultPanel.style.visibility = 'hidden';
+
+  cards.forEach(card => {
+    card.style.visibility = 'hidden';
+  });
+
+  winner.style.visibility = 'hidden';
+
+  for (let i = 0; i < 18; i++) {
+    showTone(85 + i * 5, 0.09, i * 0.16);
+  }
+
+  setTimeout(() => {
+    if (overlay.isConnected) {
+      overlay.querySelector('#show-countdown').textContent = '2';
+    }
+  }, 1000);
+
+  setTimeout(() => {
+    if (overlay.isConnected) {
+      overlay.querySelector('#show-countdown').textContent = '1';
+    }
+  }, 2000);
+
+  setTimeout(() => {
+    if (!overlay.isConnected) return;
+
+    overlay.remove();
+    resultPanel.style.visibility = 'visible';
+    cards[0].style.visibility = 'visible';
+
+    const value = cards[0].querySelector('.value');
+    if (value) countUp(value, h.teams[0].value);
+
+    showTone(440, 0.3);
+  }, 3000);
+
+  setTimeout(() => {
+    if (!cards[1].isConnected) return;
+
+    cards[1].style.visibility = 'visible';
+
+    const value = cards[1].querySelector('.value');
+    if (value) countUp(value, h.teams[1].value);
+
+    showTone(550, 0.3);
+  }, 5000);
+
+  setTimeout(() => {
+    if (!winner.isConnected) return;
+
+    winner.style.visibility = 'visible';
+
+    if (h.winner >= 0) {
+      cards[h.winner].style.border = '3px solid #f6d58c';
+      cards[h.winner].style.boxShadow = '0 0 35px #f6d58c88';
+
+      showConfetti();
+
+      [523, 659, 784, 1047].forEach((f, i) => {
+        showTone(f, 0.5, i * 0.15);
+      });
+    }
+  }, 7500);
+};
+
 init();
 })();
