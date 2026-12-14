@@ -554,6 +554,154 @@ render = function() {
     window.scrollTo(0, 0);
   }, 12000);
 };
+// TV SHOW – Spielregeln
+const rulesRender = render;
+const RULES_KEY = 'christmas-game-rules-';
 
+function rulesVisible() {
+  return !!session &&
+    localStorage.getItem(RULES_KEY + session.code) === '1';
+}
+
+function showRulesScreen() {
+  document.getElementById('tv-rules')?.remove();
+
+  if (!tvMode || session?.role !== 'host' ||
+      !rulesVisible()) return;
+
+  const overlay = document.createElement('div');
+  overlay.id = 'tv-rules';
+
+  Object.assign(overlay.style, {
+    position: 'fixed',
+    inset: '0',
+    zIndex: '20000',
+    background: 'linear-gradient(135deg,#174b3a,#082a23)',
+    color: '#ffffff',
+    padding: '3vh 5vw',
+    overflowY: 'auto',
+    fontFamily: 'Outfit, sans-serif'
+  });
+
+  const rules = [
+    ['👥', 'Zwei Teams',
+      'Jeweils drei Spieler treten gegeneinander an.'],
+
+    ['🏆', '25 Duelle',
+      'Fünf Hauptspiele mit jeweils fünf Duellen.'],
+
+    ['🔄', 'Jeder spielt',
+      'Jeder Spieler muss pro Hauptspiel mindestens einmal antreten.'],
+
+    ['🤫', 'Keine Hilfe',
+      'Gemeinsam den Spieler auswählen, aber nicht die Antwort beraten.'],
+
+    ['🧠', 'Wissen statt Zahlen',
+      'Nennt einen passenden Begriff. Die KI recherchiert den Zahlenwert.'],
+
+    ['⚡', 'Gleicher Zahlenwert',
+      'Das schnellere Team erhält +1 in der jeweiligen Maßeinheit.'],
+
+    ['🎯', 'Zweite Chance',
+      'Bei einer falschen Antwort gibt es einen weiteren Versuch. Danach zählt null.'],
+
+    ['🔎', 'Faire Bewertung',
+      'Tippfehler und allgemeine Tiernamen sind erlaubt. Nicht belegbare Antworten dürfen ersetzt werden.'],
+
+    ['📊', 'Das Hauptspiel',
+      'Alle fünf Werte werden addiert. Die höhere Summe bringt einen Spielpunkt. Bei Gleichstand je einen halben Punkt.'],
+
+    ['🥇', 'Der Gesamtsieg',
+      'Das Team mit den meisten Hauptspielpunkten gewinnt.']
+  ];
+
+  overlay.innerHTML = `
+    <div style="text-align:center">
+      <div style="color:#f6d58c;font-size:1.5vw;
+        letter-spacing:4px">
+        🎄 CHRISTMAS EDITION 🎄
+      </div>
+
+      <h1 style="font-size:4vw;color:#f6d58c;
+        margin:1vh 0">
+        WER BIETET MEHR?
+      </h1>
+
+      <h2 style="font-size:2.5vw;margin:1vh 0 3vh">
+        DIE SPIELREGELN
+      </h2>
+    </div>
+
+    <div style="display:grid;
+      grid-template-columns:repeat(2,minmax(0,1fr));
+      gap:1.5vh 2vw">
+
+      ${rules.map(r => `
+        <div style="background:#ffffff0b;
+          border:1px solid #ffffff22;
+          border-radius:14px;padding:1.4vh 1.5vw">
+
+          <div style="font-size:1.65vw;
+            font-weight:800;color:#f6d58c">
+            ${r[0]} ${r[1]}
+          </div>
+
+          <div style="font-size:1.25vw;
+            line-height:1.35;margin-top:5px">
+            ${r[2]}
+          </div>
+        </div>
+      `).join('')}
+
+    </div>
+
+    <div style="text-align:center;
+      color:#f6d58c;font-size:2vw;
+      font-weight:800;margin-top:3vh">
+      Möge das bessere Team gewinnen!
+    </div>
+  `;
+
+  document.body.appendChild(overlay);
+}
+
+function rulesButton() {
+  if (tvMode || session?.role !== 'host' ||
+      screen !== 'game') return;
+
+  const button = document.createElement('button');
+  button.className = 'btn small secondary';
+
+  button.textContent = rulesVisible()
+    ? '▶ Spielregeln schließen'
+    : '📋 Spielregeln anzeigen';
+
+  button.onclick = () => {
+    const visible = !rulesVisible();
+
+    localStorage.setItem(
+      RULES_KEY + session.code,
+      visible ? '1' : '0'
+    );
+
+    button.textContent = visible
+      ? '▶ Spielregeln schließen'
+      : '📋 Spielregeln anzeigen';
+  };
+
+  $('.top')?.appendChild(button);
+}
+
+render = function() {
+  rulesRender();
+  rulesButton();
+  showRulesScreen();
+};
+
+window.addEventListener('storage', e => {
+  if (session && e.key === RULES_KEY + session.code) {
+    showRulesScreen();
+  }
+});
 init();
 })();
