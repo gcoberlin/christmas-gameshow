@@ -38,7 +38,7 @@ function question(r) {
     spotify: `Nennt einen Musik-Act aus der Kategorie ${c} mit möglichst vielen monatlichen Spotify-Hörern!`,
     kino: `Nennt einen Film aus der Kategorie ${c} mit möglichst hohem weltweiten Kino-Einspielergebnis!`,
     serien: `Nennt eine Serie aus der Kategorie ${c} mit möglichst vielen Folgen!`,
-    gaming: `Nennt ein Spiel aus der Kategorie ${c}, das möglichst oft verkauft wurde!`,
+    erfindungen: `Nennt ein möglichst früh erfundenes oder eingeführtes Beispiel aus der Kategorie ${c}!`,
     filmlaufzeit: `Nennt einen Film aus der Kategorie ${c} mit möglichst langer Laufzeit!`,
     musikalben: `Nennt einen Musik-Act aus der Kategorie ${c} mit möglichst vielen Studioalben!`,
     lebensdauer: `Nennt ein Tier aus der Kategorie ${c}, das möglichst alt wird!`,
@@ -62,13 +62,13 @@ function question(r) {
     stadien: `Nennt eine Sport- oder Veranstaltungsstätte aus der Kategorie ${c} mit möglichst vielen Zuschauerplätzen!`,
     aelter: `Nennt ein möglichst altes Beispiel aus der Kategorie ${c}!`,
     vollgas: `Nennt ein möglichst schnelles Beispiel aus der Kategorie ${c}!`,
-    buecher: `Nennt ein Buch aus der Kategorie ${c} mit möglichst vielen Seiten!`,
+    vitamine: `Nennt ein Lebensmittel aus der Kategorie ${c} mit möglichst viel Vitamin C pro 100 Gramm im rohen Zustand!`,
     groesse: `Nennt eine Person aus der Kategorie ${c}, die möglichst groß ist!`,
     kalorien: `Nennt ein Lebensmittel aus der Kategorie ${c} mit möglichst vielen Kalorien pro 100 Gramm!`,
     zucker: `Nennt ein Produkt aus der Kategorie ${c} mit möglichst viel Zucker pro ${r.sub === 0 ? '100 Milliliter' : '100 Gramm'}!`,
     wort: `Nennt einen deutschen Begriff aus der Kategorie ${c} mit möglichst vielen Buchstaben!`,
     weihnachten: `Nennt ein möglichst früh veröffentlichtes Beispiel aus der Kategorie ${c}!`,
-    lego: `Nennt ein LEGO-Set aus der Kategorie ${c} mit möglichst vielen Teilen!`
+    temperatur: `Nennt eine Stadt aus der Kategorie ${c} mit möglichst hoher durchschnittlicher Tageshöchsttemperatur im August!`
   };
   return questions[r.g.id] || c;
 }function getRound(s){const main=Math.floor(s.current/5),sub=s.current%5,g=CATALOG[s.selected[main]];return {main,sub,g,title:g?.categories[sub]||'',unit:g?.unit||''};}
