@@ -30,7 +30,48 @@ async function updateState(next){if(online)return rpc('game_update',{p_code:sess
 async function resetSubmission(team){if(online)return rpc('game_retry',{p_code:session.code,p_token:session.token,p_team:team});const db=getLocal(session.code);if(db.hostToken!==session.token)throw Error('Nur Host darf zurücksetzen.');delete db.submissions[db.state.current+':'+team];db.state.attempts=db.state.attempts||[0,0];db.state.attempts[team]=(db.state.attempts[team]||0)+1;storeLocal(db);}
 function saveSession(){(session.role==='host'?localStorage:sessionStorage).setItem(STORE,JSON.stringify(session));}
 function newState(){return {selected:[...setup.selected],teamNames:[...setup.teamNames],names:clone(setup.names),current:0,phase:'collect',history:[],attempts:[0,0],evaluation:null};}
-function getRound(s){const main=Math.floor(s.current/5),sub=s.current%5,g=CATALOG[s.selected[main]];return {main,sub,g,title:g?.categories[sub]||'',unit:g?.unit||''};}
+function question(r) {
+  const c = r.title;
+  const questions = {
+    instagram: `Nennt jemanden aus der Kategorie ${c} mit möglichst vielen Instagram-Followern!`,
+    youtube: `Nennt einen YouTube-Kanal aus der Kategorie ${c} mit möglichst vielen Abonnenten!`,
+    spotify: `Nennt einen Musik-Act aus der Kategorie ${c} mit möglichst vielen monatlichen Spotify-Hörern!`,
+    kino: `Nennt einen Film aus der Kategorie ${c} mit möglichst hohem weltweiten Kino-Einspielergebnis!`,
+    serien: `Nennt eine Serie aus der Kategorie ${c} mit möglichst vielen Folgen!`,
+    gaming: `Nennt ein Spiel aus der Kategorie ${c}, das möglichst oft verkauft wurde!`,
+    filmlaufzeit: `Nennt einen Film aus der Kategorie ${c} mit möglichst langer Laufzeit!`,
+    musikalben: `Nennt einen Musik-Act aus der Kategorie ${c} mit möglichst vielen Studioalben!`,
+    lebensdauer: `Nennt ein Tier aus der Kategorie ${c}, das möglichst alt wird!`,
+    gewicht: `Nennt ein Tier aus der Kategorie ${c}, das möglichst schwer ist!`,
+    speedanimals: `Nennt ein Tier aus der Kategorie ${c}, das möglichst schnell ist!`,
+    hoch: `Nennt ein Beispiel aus der Kategorie ${c} mit möglichst großer Höhe!`,
+    traechtigkeit: `Nennt ein Tier aus der Kategorie ${c} mit möglichst langer Trächtigkeitsdauer!`,
+    entfernung: `Nennt einen Ort aus der Kategorie ${c}, der möglichst weit von Berlin entfernt liegt!`,
+    bevoelkerung: `Nennt einen Ort aus der Kategorie ${c} mit möglichst vielen Einwohnern!`,
+    flaechen: `Nennt ein Beispiel aus der Kategorie ${c} mit möglichst großer Fläche!`,
+    fluesse: `Nennt einen möglichst langen Fluss in ${c}!`,
+    bauwerke: `Nennt ein Bauwerk aus der Kategorie ${c}, das möglichst hoch ist!`,
+    nachbarn: `Nennt ein Land aus der Kategorie ${c} mit möglichst vielen direkten Nachbarstaaten!`,
+    sporterfolge: [
+      'Nennt einen Tennisspieler mit möglichst vielen Grand-Slam-Einzeltiteln!',
+      'Nennt einen Fußballverein mit möglichst vielen nationalen Meistertiteln!',
+      'Nennt einen Formel-1-Fahrer mit möglichst vielen Grand-Prix-Siegen!',
+      'Nennt einen Boxer mit möglichst vielen Profisiegen!',
+      'Nennt einen Olympiasportler mit möglichst vielen olympischen Goldmedaillen!'
+    ][r.sub],
+    stadien: `Nennt eine Sport- oder Veranstaltungsstätte aus der Kategorie ${c} mit möglichst vielen Zuschauerplätzen!`,
+    aelter: `Nennt ein möglichst altes Beispiel aus der Kategorie ${c}!`,
+    vollgas: `Nennt ein möglichst schnelles Beispiel aus der Kategorie ${c}!`,
+    buecher: `Nennt ein Buch aus der Kategorie ${c} mit möglichst vielen Seiten!`,
+    groesse: `Nennt eine Person aus der Kategorie ${c}, die möglichst groß ist!`,
+    kalorien: `Nennt ein Lebensmittel aus der Kategorie ${c} mit möglichst vielen Kalorien pro 100 Gramm!`,
+    zucker: `Nennt ein Produkt aus der Kategorie ${c} mit möglichst viel Zucker pro ${r.sub === 0 ? '100 Milliliter' : '100 Gramm'}!`,
+    wort: `Nennt einen deutschen Begriff aus der Kategorie ${c} mit möglichst vielen Buchstaben!`,
+    weihnachten: `Nennt ein möglichst früh veröffentlichtes Beispiel aus der Kategorie ${c}!`,
+    lego: `Nennt ein LEGO-Set aus der Kategorie ${c} mit möglichst vielen Teilen!`
+  };
+  return questions[r.g.id] || c;
+}function getRound(s){const main=Math.floor(s.current/5),sub=s.current%5,g=CATALOG[s.selected[main]];return {main,sub,g,title:g?.categories[sub]||'',unit:g?.unit||''};}
 function progress(c){return '<div class="progress">'+Array.from({length:25},(_,i)=>'<i class="'+(i<c?'done':'')+'"></i>').join('')+'</div>';}
 function header(s){return '<div class="panel" style="background:linear-gradient(130deg,#174b3a,#0d2f28)"><div class="center"><span class="eyebrow">✦ CHRISTMAS EDITION ✦</span><h2 style="color:var(--gold);margin-bottom:20px">WER BIETET MEHR?</h2></div><div class="grid force-two"><div class="score">🎄 <span>'+escape(s.teamNames[0])+'</span><div class="number">'+fmt(score(s)[0])+'</div><small>Hauptspiele</small></div><div class="score red">🦌 <span>'+escape(s.teamNames[1])+'</span><div class="number">'+fmt(score(s)[1])+'</div><small>Hauptspiele</small></div></div>'+progress(s.current)+'<div class="center tiny">'+Math.min(25,s.current)+' / 25 DUELLE ABGESCHLOSSEN</div></div>';}
 function score(s){let sc=[0,0];for(let m=0;m<5;m++){let h=s.history.filter(x=>x.main===m);if(h.length!==5)continue;let totals=[0,1].map(t=>h.reduce((sum,r)=>sum+(r.teams[t].points||0),0));if(totals[0]>totals[1])sc[0]++;else if(totals[1]>totals[0])sc[1]++;else{sc[0]+=.5;sc[1]+=.5;}}return sc;}
@@ -49,7 +90,7 @@ async function join(code,token){try{session={code,token,role:'team'};room=await 
 function urlTools(){if(session?.role!=='host')return '';const l0=link(session.code,0,session.teamTokens[0]),l1=link(session.code,1,session.teamTokens[1]);return '<div class="panel"><div class="row"><h3>📱 Team-Links</h3><span class="pill">Raum '+escape(session.code)+'</span></div><p class="muted">Die beiden Links enthalten geheime Team-Schlüssel. Nur dem jeweiligen Team geben.</p><div class="grid">'+[l0,l1].map((l,t)=>'<div class="labelbox center"><b>'+(t?'🦌':'🎄')+' '+escape(room.state.teamNames[t])+'</b><div class="qr" data-qr="'+t+'" style="margin:12px auto;width:150px;min-height:150px;display:grid;place-items:center;background:#fff;border-radius:10px;padding:8px"></div><button class="btn small secondary" data-copy="'+t+'">📋 Link kopieren</button></div>').join('')+'</div></div>';}
 function showQr(){if(session.role!=='host')return;for(let t=0;t<2;t++){let el=$('[data-qr="'+t+'"]');if(el){let l=link(session.code,t,session.teamTokens[t]);if(window.QRCode){try{new window.QRCode(el,{text:l,width:134,height:134,correctLevel:window.QRCode.CorrectLevel?.M});}catch(e){el.textContent='QR-Code nicht verfügbar'}}else el.innerHTML='<span style="color:#173e30;font-size:12px">QR-Code-Library offline. Link kopieren.</span>';}}document.querySelectorAll('[data-copy]').forEach(b=>b.onclick=async()=>{let t=Number(b.dataset.copy),url=link(session.code,t,session.teamTokens[t]);try{await navigator.clipboard.writeText(url);notify('Team-Link kopiert.')}catch{prompt('Team-Link kopieren:',url)}})}
 function currentSub(t){return room.submissions?.[room.state.current+':'+t]||null;}
-function gamePage(){let s=room.state;if(s.phase==='done'||s.current>=25)return endPage();let r=getRound(s),sum=subtotal(s);let screenhtml=header(s)+'<section class="category space"><div class="eyebrow">HAUPTSPIEL '+(r.main+1)+'/5 · DUELL '+(s.current+1)+'/25</div><div class="bigicon">'+r.g.emoji+'</div><h2>'+escape(r.g.name)+'</h2><h2 style="color:var(--gold)">'+escape(r.title)+'</h2><p>Wer bietet mehr? · <b>'+escape(r.unit)+'</b></p></section><section class="panel space"><div class="row"><b>Zwischenstand im Hauptspiel</b><span class="pill">'+(r.sub+1)+'/5</span></div><div class="grid force-two space"><div class="score">🎄 '+escape(s.teamNames[0])+'<div class="number">'+fmt(sum[0])+'</div><small>'+escape(r.unit)+'</small></div><div class="score red">🦌 '+escape(s.teamNames[1])+'<div class="number">'+fmt(sum[1])+'</div><small>'+escape(r.unit)+'</small></div></div></section>';
+function gamePage(){let s=room.state;if(s.phase==='done'||s.current>=25)return endPage();let r=getRound(s),sum=subtotal(s);let screenhtml=header(s)+'<section class="category space"><div class="eyebrow">HAUPTSPIEL '+(r.main+1)+'/5 · DUELL '+(s.current+1)+'/25</div><div class="bigicon">'+r.g.emoji+'</div><h2>'+escape(r.g.name)+'</h2><h2 style="color:var(--gold)">'+escape(question(r))+'</h2><p>Wer bietet mehr? · <b>'+escape(r.unit)+'</b></p></section><section class="panel space"><div class="row"><b>Zwischenstand im Hauptspiel</b><span class="pill">'+(r.sub+1)+'/5</span></div><div class="grid force-two space"><div class="score">🎄 '+escape(s.teamNames[0])+'<div class="number">'+fmt(sum[0])+'</div><small>'+escape(r.unit)+'</small></div><div class="score red">🦌 '+escape(s.teamNames[1])+'<div class="number">'+fmt(sum[1])+'</div><small>'+escape(r.unit)+'</small></div></div></section>';
  if(session.role==='host'){v(screenhtml+hostControls(s,r)+urlTools());showQr();wireHost();}else{let t=room.team===undefined?Number(new URLSearchParams(location.search).get('team')||0):room.team; if(session.team!==undefined)t=session.team;v(screenhtml+teamControls(s,r,t));wireTeam(t)}
 }
 function hostControls(s,r){const sub=[currentSub(0),currentSub(1)],both=sub.every(x=>x&&x.answer);let attempts=s.attempts||[0,0];let joined='<div class="grid force-two">'+sub.map((x,t)=>'<div class="labelbox"><div><b>'+(t?'🦌':'🎄')+' '+escape(s.teamNames[t])+'</b></div><p class="'+(x?.answer?'good':'muted')+'">'+(x?.answer?'✓ Antwort eingereicht':'⌛ Noch keine Antwort')+'</p>'+(both?'<div class="answer">'+escape(x?.answer||'')+'</div><div class="note">'+escape(s.names[t][(x?.player||1)-1])+' · '+(x?.at?new Date(x.at).toLocaleTimeString('de-DE'):'')+'</div>':'<div class="hiddenAnswer">••••••</div>')+'</div>').join('')+'</div>';
