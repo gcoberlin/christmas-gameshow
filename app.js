@@ -73,7 +73,7 @@ function question(r) {
   return questions[r.g.id] || c;
 }function getRound(s){const main=Math.floor(s.current/5),sub=s.current%5,g=CATALOG[s.selected[main]];return {main,sub,g,title:g?.categories[sub]||'',unit:g?.unit||''};}
 function progress(c){return '<div class="progress">'+Array.from({length:25},(_,i)=>'<i class="'+(i<c?'done':'')+'"></i>').join('')+'</div>';}
-function header(s){return '<div class="panel" style="background:linear-gradient(130deg,#174b3a,#0d2f28)"><div class="center"><span class="eyebrow">✦ CHRISTMAS EDITION ✦</span><h2 style="color:var(--gold);margin-bottom:20px">WER BIETET MEHR?</h2></div><div class="grid force-two"><div class="score">🎄 <span>'+escape(s.teamNames[0])+'</span><div class="number">'+fmt(score(s)[0])+'</div><small>Hauptspiele</small></div><div class="score red">🦌 <span>'+escape(s.teamNames[1])+'</span><div class="number">'+fmt(score(s)[1])+'</div><small>Hauptspiele</small></div></div>'+progress(s.current)+'<div class="center tiny">'+Math.min(25,s.current)+' / 25 DUELLE ABGESCHLOSSEN</div></div>';}
+function header(s){return '<div class="panel" style="background:linear-gradient(130deg,#174b3a,#0d2f28)"><div class="center"><span class="eyebrow">✦ CHRISTMAS EDITION ✦</span><h2 style="color:var(--gold);margin-bottom:20px">WER BIETET MEHR?</h2></div><div class="grid force-two"><div class="score">🎄 <span>'+escape(s.teamNames[0])+'</span><div class="number">'+fmt(score(s)[0])+'</div><small>Hauptspiele</small></div><div class="score red">🦌 <span>'+escape(s.teamNames[1])+'</span><div class="number">'+fmt(score(s)[1])+'</div><small>Hauptspiele</small></div></div>'+progress(s.history.length)+'<div class="center tiny">'+Math.min(25,s.history.length)+' / 25 DUELLE ABGESCHLOSSEN</div></div>';}
 function score(s){let sc=[0,0];for(let m=0;m<5;m++){let h=s.history.filter(x=>x.main===m);if(h.length!==5)continue;let totals=[0,1].map(t=>h.reduce((sum,r)=>sum+(r.teams[t].points||0),0));if(totals[0]>totals[1])sc[0]++;else if(totals[1]>totals[0])sc[1]++;else{sc[0]+=.5;sc[1]+=.5;}}return sc;}
 function subtotal(s){const m=Math.floor(s.current/5);return [0,1].map(t=>s.history.filter(x=>x.main===m).reduce((a,r)=>a+(r.teams[t].points||0),0));}
 function home(){v('<section class="hero"><div class="eyebrow">🎄 DIE WEIHNACHTS-GAMESHOW 🎄</div><h1>WER BIETET<br>MEHR?</h1><p>Zwei Teams. Drei Spieler pro Team. Fünf Hauptspiele. 25 Duelle. Wer nennt die größte Zahl – ohne selbst eine Zahl eingeben zu müssen?</p><div class="row" style="justify-content:center"><button class="btn" id="new">🎅 Spiel erstellen</button><button class="btn secondary" id="join">📱 Team beitreten</button></div></section><section class="grid three space"><div class="panel center"><div class="bigicon">🎯</div><h3>150 Kategorien</h3><p class="muted">30 Hauptspiele, jeweils fünf abwechslungsreiche Runden.</p></div><div class="panel center"><div class="bigicon">🔒</div><h3>Geheime Antworten</h3><p class="muted">Einmal abschicken, später gemeinsam enthüllen.</p></div><div class="panel center"><div class="bigicon">🏆</div><h3>Große Siegerehrung</h3><p class="muted">Spielstatistiken, Rekorde und das Gewinnerteam.</p></div></section><p class="note center">'+(online?'Online-Verbindung aktiv. Teams können über ihre eigenen Geräte teilnehmen.':'Vorschau-Modus: Mehrere Tabs desselben Browsers können gemeinsam spielen. Für verschiedene Handys müssen zunächst Supabase und die KI-Funktion eingerichtet werden.')+'</p>');$('#new').onclick=setupView;$('#join').onclick=joinView;}
@@ -110,7 +110,7 @@ function teamControls(s,r,t){let sub=currentSub(t),used=s.history.filter(h=>h.ma
  return z+'</div>';}
 function wireTeam(t){document.querySelectorAll('input[name=player]').forEach(el=>el.onchange=()=>{player=el.value;document.querySelectorAll('#players .option').forEach(x=>x.classList.toggle('selected',x.querySelector('input').checked))});let i=$('#entry');if(i){const r=getRound(room.state),used=room.state.history.filter(h=>h.main===r.main).map(h=>h.teams[t].player),missing=[1,2,3].filter(n=>!used.includes(n));if(missing.length>=5-r.sub&&!missing.includes(Number(player)))player=String(missing[0]);document.querySelectorAll('input[name=player]').forEach(el=>{el.checked=el.value===player;el.closest('.option').classList.toggle('selected',el.checked)});i.oninput=()=>entry=i.value;$('#reveal').onchange=e=>i.type=e.target.checked?'text':'password';$('#submit').onclick=async()=>{if(busy)return;let val=i.value.trim();if(val.length<2)return notify('Bitte eine gültige Antwort eingeben.');if(/^[-+]?\d+(?:[.,]\d+)?$/.test(val))return notify('Keine Zahl eingeben – nur einen Begriff!');if(!confirm('Antwort „'+val+'“ verbindlich für '+room.state.names[t][Number(player)-1]+' abgeben?'))return;try{busy=true;$('#submit').disabled=true;await submitAnswer(val);entry='';await refresh(true);}catch(e){modalError(e);$('#submit').disabled=false}finally{busy=false}}}}
 function wireHost(){const judge=$('#judge');if(judge)judge.onclick=judgeRound;const approve=$('#approve');if(approve)approve.onclick=approveRound;const again=$('#research-again');if(again)again.onclick=judgeRound;document.querySelectorAll('[data-retry]').forEach(el=>el.onclick=async()=>{const t=Number(el.dataset.retry);let attempts=room.state.attempts||[0,0];if(attempts[t]>=1&&room.state.evaluation?.items?.[t]?.status==='invalid')return notify('Korrekturversuch bereits verbraucht.');try{let ns=clone(room.state);ns.phase='collect';ns.evaluation=null;await updateState(ns);await resetSubmission(t);await refresh(true);notify('Team kann erneut antworten.');}catch(e){modalError(e)}});const next=$('#next');if(next)next.onclick=nextRound;}
-async function judgeRound(){if(!online)return notify('Supabase-Backend fehlt.');if(busy)return;const accessCode=prompt('Spielleiter-Passwort eingeben:');if(!accessCode)return;try{busy=true;notify('KI recherchiert jetzt online …');let url=conf.supabaseUrl.replace(/\/$/,'')+'/functions/v1/judge';let resp=await fetch(url,{method:'POST',headers:{'Content-Type':'application/json','apikey':conf.supabaseKey,'Authorization':'Bearer '+conf.supabaseKey},body:JSON.stringify({code:session.code,hostToken:session.token,accessCode})});let data=await resp.json();if(!resp.ok)throw new Error(data.error||'KI-Funktion konnte nicht antworten');if(!data.items||data.items.length!==2)throw new Error('Unvollständige KI-Auswertung.');let state=clone(room.state);state.phase='review';state.evaluation=data;await updateState(state);await refresh(true);}catch(e){modalError(e)}finally{busy=false}}async function approveRound(){if(busy)return;try{busy=true;let s=clone(room.state),evals=s.evaluation?.items||[],r=getRound(s),subs=[currentSub(0),currentSub(1)];if(evals.length!==2||subs.some(x=>!x?.answer))throw Error('Recherche oder Abgabe fehlt.');let attempts=s.attempts||[0,0];if(evals.some((x,t)=>x.status!=='ok'&&!(x.status==='invalid'&&attempts[t]>=1)))throw Error('Unklare Antwort: Team muss nachbessern.');let vals=evals.map(x=>x.status==='ok'?Number(x.value):0);if(vals.some(x=>!Number.isFinite(x)||x<0))throw Error('Ungültiger Zahlenwert.');let tie=vals[0]===vals[1],win=tie?(subs[0].at<subs[1].at?0:subs[1].at<subs[0].at?1:-1):(vals[0]>vals[1]?0:1);let teams=[0,1].map(t=>({player:subs[t].player,answer:subs[t].answer,canonical:evals[t].canonical||subs[t].answer,value:vals[t],points:vals[t]+(tie&&win===t?1:0),sources:evals[t].sources||[],at:subs[t].at}));let h={index:s.current,main:r.main,sub:r.sub,category:r.title,game:r.g.name,unit:r.unit,teams,winner:win,draw:win===-1,wasTie:tie};s.history.push(h);s.phase='reveal';s.evaluation=null;await updateState(s);await refresh(true);}catch(e){modalError(e)}finally{busy=false}}
+async function judgeRound(){if(!online)return notify('Supabase-Backend fehlt.');if(busy)return;const accessCode=judgePassword||prompt('Spielleiter-Passwort eingeben:');if(!accessCode)return;try{busy=true;setResearch(true);notify('KI recherchiert jetzt online …');let url=conf.supabaseUrl.replace(/\/$/,'')+'/functions/v1/judge';let resp=await fetch(url,{method:'POST',headers:{'Content-Type':'application/json','apikey':conf.supabaseKey,'Authorization':'Bearer '+conf.supabaseKey},body:JSON.stringify({code:session.code,hostToken:session.token,accessCode})});let data=await resp.json();if(!resp.ok){if(resp.status===403)judgePassword='';throw new Error(data.error||'KI-Funktion konnte nicht antworten');}judgePassword=accessCode;if(!data.items||data.items.length!==2)throw new Error('Unvollständige KI-Auswertung.');let state=clone(room.state);state.phase='review';state.evaluation=data;await updateState(state);await refresh(true);}catch(e){modalError(e)}finally{setResearch(false);busy=false}}async function approveRound(){if(busy)return;try{busy=true;let s=clone(room.state),evals=s.evaluation?.items||[],r=getRound(s),subs=[currentSub(0),currentSub(1)];if(evals.length!==2||subs.some(x=>!x?.answer))throw Error('Recherche oder Abgabe fehlt.');let attempts=s.attempts||[0,0];if(evals.some((x,t)=>x.status!=='ok'&&!(x.status==='invalid'&&attempts[t]>=1)))throw Error('Unklare Antwort: Team muss nachbessern.');let vals=evals.map(x=>x.status==='ok'?Number(x.value):0);if(vals.some(x=>!Number.isFinite(x)||x<0))throw Error('Ungültiger Zahlenwert.');let tie=vals[0]===vals[1],win=tie?(subs[0].at<subs[1].at?0:subs[1].at<subs[0].at?1:-1):(vals[0]>vals[1]?0:1);let teams=[0,1].map(t=>({player:subs[t].player,answer:subs[t].answer,canonical:evals[t].canonical||subs[t].answer,value:vals[t],points:vals[t]+(tie&&win===t?1:0),sources:evals[t].sources||[],at:subs[t].at}));let h={index:s.current,main:r.main,sub:r.sub,category:r.title,game:r.g.name,unit:r.unit,teams,winner:win,draw:win===-1,wasTie:tie};s.history.push(h);s.phase='reveal';s.evaluation=null;await updateState(s);await refresh(true);}catch(e){modalError(e)}finally{busy=false}}
 async function nextRound(){try{const s=clone(room.state);if(s.phase!=='reveal')throw Error('Runde noch nicht abgeschlossen.');s.current++;s.phase=s.current===25?'done':'collect';s.attempts=[0,0];s.evaluation=null;await updateState(s);await refresh(true);}catch(e){modalError(e)}}
 function revealPage(){let s=room.state,r=getRound(s),h=s.history.find(x=>x.index===s.current);if(!h)return gamePage();let sums=subtotal(s),g=header(s)+'<section class="category space"><div class="eyebrow">DUELL '+(s.current+1)+' · AUFLÖSUNG</div><div class="bigicon">'+r.g.emoji+'</div><h2>'+escape(r.title)+'</h2></section><section class="panel space"><div class="grid">'+h.teams.map((x,t)=>'<div class="labelbox center"><h3>'+(t?'🦌':'🎄')+' '+escape(s.teamNames[t])+'</h3><p>'+escape(s.names[t][x.player-1])+'</p><div class="answer">'+escape(x.canonical)+'</div><div class="value">'+fmt(x.value)+'</div><p>'+escape(h.unit)+'</p>'+(h.wasTie&&h.winner===t?'<span class="tag">⚡ Schnellere Abgabe: +1</span>':'')+'<div class="sources">'+(x.sources||[]).filter(y=>/^https:\/\//.test(y.url||'')).map(y=>'<p><a target="_blank" rel="noopener noreferrer" href="'+escape(y.url)+'">'+escape(y.title||y.url)+'</a></p>').join('')+'</div></div>').join('')+'</div><div class="winner space"><div class="bigicon">'+(h.winner===-1?'🤝':'🏆')+'</div><h2>'+(h.winner===-1?'Unentschieden':escape(s.teamNames[h.winner])+' gewinnt!')+'</h2>'+(h.wasTie?'<p>Gleicher Messwert – die frühere serverseitige Abgabe zählt. +1 Bonus in der Maßeinheit.</p>':'')+'</div><div class="grid force-two space"><div class="score">🎄<div class="number">'+fmt(sums[0])+'</div>'+escape(r.unit)+'</div><div class="score red">🦌<div class="number">'+fmt(sums[1])+'</div>'+escape(r.unit)+'</div></div>'+(r.sub===4?'<p class="center">Das Hauptspiel ist abgeschlossen. Wer hat die höhere Gesamtsumme?</p>':'')+(session.role==='host'?'<button class="btn full space" id="next">'+(s.current===24?'🏆 Siegerehrung anzeigen':'➡️ Nächstes Duell')+'</button>':'<p class="center muted">Bitte warten, bis die Spielleitung weiterschaltet.</p>')+'</section>';v(g+(session.role==='host'?urlTools():''));if(session.role==='host'){showQr();wireHost()}}
 function endPage(){const s=room.state,sc=score(s),isdraw=sc[0]===sc[1],winner=sc[0]>sc[1]?0:1;let totals=Array.from({length:5},(_,m)=>{let rs=s.history.filter(h=>h.main===m);return [0,1].map(t=>rs.reduce((sum,h)=>sum+h.teams[t].points,0))});let wins=[0,1].map(t=>s.history.filter(h=>h.winner===t).length);let ties=s.history.filter(h=>h.winner===-1).length;let board=s.selected.map((id,m)=>{let g=CATALOG[id];return '<div class="cardline"><div class="row"><b>'+g.emoji+' '+escape(g.name)+'</b><span class="pill">'+(totals[m][0]===totals[m][1]?'🤝':totals[m][0]>totals[m][1]?'🎄':'🦌')+'</span></div><p class="note">🎄 '+fmt(totals[m][0])+' : '+fmt(totals[m][1])+' 🦌 · '+escape(g.unit)+'</p></div>'}).join('');
@@ -374,6 +374,8 @@ render = function() {
   });
 
   winner.style.visibility = 'hidden';
+  const delayedScores = [...resultPanel.querySelectorAll('.score'), ...document.querySelectorAll('#view > .panel:first-child .score')];
+  delayedScores.forEach(el => el.style.visibility='hidden');
 
   for (let i = 0; i < 18; i++) {
     showTone(85 + i * 5, 0.09, i * 0.16);
@@ -419,6 +421,7 @@ render = function() {
     if (!winner.isConnected) return;
 
     winner.style.visibility = 'visible';
+    delayedScores.forEach(el => el.style.visibility='visible');
 
     if (h.winner >= 0) {
       cards[h.winner].style.border = '3px solid #f6d58c';
@@ -703,5 +706,73 @@ window.addEventListener('storage', e => {
     showRulesScreen();
   }
 });
+
+// Spielleitung – Neustart und Rechercheanzeige
+let judgePassword = '';
+const researchKey = () => 'christmas-research-' + session?.code;
+function setResearch(active) {
+  if (!session) return;
+  if (active) localStorage.setItem(researchKey(), String(Date.now()));
+  else localStorage.removeItem(researchKey());
+}
+function researchScreen() {
+  document.getElementById('research-overlay')?.remove();
+  if (!tvMode || !room || room.state.phase !== 'collect') return;
+  const started = Number(localStorage.getItem(researchKey()));
+  if (!started || Date.now()-started > 150000) return;
+  const el = document.createElement('div');
+  el.id = 'research-overlay';
+  Object.assign(el.style,{position:'fixed',inset:'0',zIndex:'11000',background:'#082a23',color:'#f6d58c',display:'grid',placeContent:'center',textAlign:'center'});
+  el.innerHTML = '<div style="font-size:8vw" id="research-icon">🔎</div><h1 style="font-size:4vw">Die KI recherchiert …</h1><p style="font-size:2vw">Die Spannung steigt!</p>';
+  document.body.appendChild(el);
+  el.querySelector('#research-icon').animate([{transform:'scale(1)'},{transform:'scale(1.25)'},{transform:'scale(1)'}],{duration:1400,iterations:Infinity});
+}
+async function restartGame(same) {
+  if (busy || !room || session?.role !== 'host') return;
+  if (!confirm(same ? 'Spiel wirklich bei null neu starten? Beide Teams benötigen neue QR-Codes.' : 'Aktuelles Spiel verlassen und ein neues vorbereiten?')) return;
+  const old = session;
+  setup = {selected:[...room.state.selected],teamNames:[...room.state.teamNames],names:clone(room.state.names)};
+  try {
+    busy = true;
+    if (same) {
+      room = await createRoom(newState());
+      screen = 'game';
+    } else {
+      session = null; room = null;
+      localStorage.removeItem(STORE); sessionStorage.removeItem(STORE);
+      screen = 'setup';
+    }
+    entry=''; player='1';
+    render(); window.scrollTo(0,0);
+  } catch(e) { session=old; saveSession(); modalError(e); }
+  finally { busy=false; }
+}
+const polishRender = render;
+let scrollKey = '';
+render = function() {
+  polishRender();
+  if (session?.role === 'host' && !tvMode && screen === 'game' && room) {
+    for (const [label,same] of [['🔄 Spiel neu starten',true],['🎮 Neues Spiel',false]]) {
+      const b=document.createElement('button'); b.className='btn small secondary'; b.textContent=label;
+      b.onclick=()=>restartGame(same); $('.top')?.appendChild(b);
+    }
+  }
+  const key = room && session ? session.code+':'+room.state.current : '';
+  if (key !== scrollKey) { scrollKey=key; window.scrollTo(0,0); }
+  researchScreen();
+};
+window.addEventListener('storage', async e => {
+  if (!tvMode) return;
+  if (e.key === researchKey()) researchScreen();
+  if (e.key === STORE) {
+    try {
+      session = JSON.parse(e.newValue || 'null');
+      room = session ? await readRoom() : null;
+      screen = session ? 'game' : 'home';
+      render();
+    } catch(e) { modalError(e); }
+  }
+});
+
 init();
 })();
