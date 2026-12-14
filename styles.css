@@ -111,3 +111,77 @@ body.tv-mode #app {
     transform: scale(1);
   }
 }
+/* TV SHOW – Kompaktes Layout */
+
+.tv-mode #app {
+  max-width: 1920px;
+  padding: 1.5vh 3vw;
+}
+
+.tv-mode #view > .panel:first-child {
+  padding: 1.2vh 2vw;
+}
+
+.tv-mode #view > .panel:first-child h2 {
+  font-size: 24px;
+  margin: 4px 0 12px !important;
+}
+
+.tv-mode #view > .panel:first-child .score {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 20px;
+  padding: 10px 20px;
+}
+
+.tv-mode #view > .panel:first-child .number {
+  font-size: clamp(32px, 4vw, 65px);
+}
+
+.tv-mode #view > .panel:first-child .score small {
+  display: none;
+}
+
+.tv-mode .progress {
+  margin: 10px 0 6px;
+}
+
+.tv-mode .category {
+  padding: 2.5vh 3vw;
+  min-height: 28vh;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+}
+
+.tv-mode .category h2 {
+  font-size: clamp(24px, 2.5vw, 44px);
+}
+
+.tv-mode .category .tv-question {
+  font-size: clamp(32px, 3.8vw, 70px);
+  margin: 12px 0;
+}
+
+.tv-mode .category + .grid::before {
+  content: "ZWISCHENSTAND IM HAUPTSPIEL";
+  grid-column: 1 / -1;
+  text-align: center;
+  color: var(--gold);
+  font-size: 14px;
+  font-weight: 800;
+  letter-spacing: 3px;
+}
+
+.tv-mode .score p {
+  margin: 5px 0 12px;
+}
+
+.tv-mode .space {
+  margin-top: 1.8vh;
+}
+
+.tv-mode .tag {
+  font-size: 16px;
+}
