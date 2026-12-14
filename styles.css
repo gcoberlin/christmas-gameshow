@@ -40,3 +40,74 @@
     overflow-wrap: anywhere;
   }
 }
+/* TV SHOW MODE */
+body.tv-mode #app {
+  max-width: 1800px;
+  padding: 2vh 3vw;
+}
+
+.tv-mode .top,
+.tv-mode .footer {
+  display: none;
+}
+
+.tv-mode .panel {
+  padding: 2vh 2vw;
+}
+
+.tv-mode .category {
+  padding: 2vh 3vw;
+}
+
+.tv-mode .category h2 {
+  font-size: clamp(26px, 3vw, 58px);
+}
+
+.tv-mode .tv-question {
+  font-size: clamp(30px, 3.8vw, 72px);
+  line-height: 1.15;
+  margin: 15px 0;
+}
+
+.tv-mode .score {
+  font-size: clamp(18px, 2vw, 34px);
+  padding: 2vh 1vw;
+}
+
+.tv-mode .score .number,
+.tv-mode .value {
+  font-size: clamp(30px, 4.5vw, 86px);
+  overflow-wrap: anywhere;
+}
+
+.tv-mode .answer {
+  font-size: clamp(24px, 3vw, 56px);
+}
+
+.tv-mode .eyebrow {
+  font-size: 16px;
+  letter-spacing: 4px;
+}
+
+.tv-mode .bigicon {
+  font-size: clamp(36px, 5vh, 70px);
+}
+
+.tv-mode .winner {
+  animation: tvWinner 0.7s ease-out;
+}
+
+.tv-mode .tag {
+  font-size: 18px;
+}
+
+@keyframes tvWinner {
+  from {
+    opacity: 0;
+    transform: scale(0.85);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
