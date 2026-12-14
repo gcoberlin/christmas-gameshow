@@ -122,5 +122,91 @@ function render(){base();if(screen==='setup')return renderSetup();if(screen==='j
 async function init(){base();let p=new URLSearchParams(location.search);let code=p.get('code'),token=p.get('token'),team=p.get('team');if(code&&token){session={code,token,role:'team',team:team==='1'?1:0};saveSession();try{room=await readRoom();screen='game';render()}catch(e){session=null;home();modalError(e)}}else{try{session=JSON.parse(sessionStorage.getItem(STORE)||localStorage.getItem(STORE)||'null');if(session){room=await readRoom();screen='game';render()}else home()}catch(e){session=null;home()}}
  if(bc)bc.onmessage=e=>{if(e.data?.code===session?.code)refresh()};addEventListener('storage',e=>{if(e.key===PREFIX+session?.code)refresh()});ticker=setInterval(()=>refresh(),2200);
 }
+// TV-Modus
+const tvMode = new URLSearchParams(location.search).get('tv') === '1';
+const originalRender = render;
+
+render = function() {
+  if (!tvMode) {
+    originalRender();
+
+    if (session?.role === 'host' && screen === 'game') {
+      const button = document.createElement('button');
+      button.className = 'btn small secondary';
+      button.textContent = '📺 TV-Modus öffnen';
+      button.onclick = () => {
+        window.open(location.pathname + '?tv=1', 'GameshowTV');
+      };
+      $('.top')?.appendChild(button);
+    }
+    return;
+  }
+
+  base();
+  document.body.classList.add('tv-mode');
+
+  if (!room || session?.role !== 'host') {
+    v('<div class="hero"><h2>Bitte zuerst ein Spiel erstellen.</h2></div>');
+    return;
+  }
+
+  const s = room.state;
+
+  if (s.phase === 'done' || s.current >= 25) {
+    endPage();
+    $('#home')?.remove();
+    return;
+  }
+
+  if (s.phase === 'reveal') {
+    revealPage();
+    $('#next')?.remove();
+    document.querySelectorAll('.qr').forEach(el => {
+      el.closest('.panel')?.remove();
+    });
+    document.querySelectorAll('.sources').forEach(el => el.remove());
+    return;
+  }
+
+  const r = getRound(s);
+  const sum = subtotal(s);
+
+  v(header(s) + `
+    <section class="category space">
+      <div class="eyebrow">
+        HAUPTSPIEL ${r.main + 1}/5 · DUELL ${s.current + 1}/25
+      </div>
+      <div class="bigicon">${r.g.emoji}</div>
+      <h2>${escape(r.g.name)}</h2>
+      <h2 class="tv-question">${escape(question(r))}</h2>
+    </section>
+
+    <section class="grid force-two space">
+      ${[0, 1].map(t => `
+        <div class="score ${t ? 'red' : ''}">
+          ${t ? '🦌' : '🎄'} ${escape(s.teamNames[t])}
+          <div class="number">${fmt(sum[t])}</div>
+          <p>${escape(r.unit)}</p>
+          <div class="tag">
+            ${currentSub(t)?.answer
+              ? '✓ Antwort eingereicht'
+              : '⏳ Team überlegt'}
+          </div>
+        </div>
+      `).join('')}
+    </section>
+
+    <div class="center space">
+      ${s.phase === 'review'
+        ? '🔎 Die Spielleitung prüft das Ergebnis …'
+        : '🎄 Wer bietet mehr?'}
+    </div>
+  `);
+};
+
+if (tvMode) {
+  sessionStorage.removeItem(STORE);
+}
+
 init();
 })();
