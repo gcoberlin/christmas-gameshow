@@ -433,5 +433,127 @@ render = function() {
   }, 7500);
 };
 
+// TV SHOW – Siegerehrungen
+const animatedRender = render;
+let lastCeremony = '';
+
+function mainCeremony(s) {
+  const r = getRound(s);
+  const sums = subtotal(s);
+  const sc = score(s);
+  const draw = sums[0] === sums[1];
+  const win = sums[0] > sums[1] ? 0 : 1;
+
+  v(`
+    <section class="hero">
+      <div class="eyebrow">
+        HAUPTSPIEL ${r.main + 1} VON 5 ABGESCHLOSSEN
+      </div>
+
+      <div style="font-size:8vh;margin:12px">
+        🎉 🏆 🎉
+      </div>
+
+      <h2 style="font-size:3vw;color:var(--gold)">
+        ${escape(r.g.name)}
+      </h2>
+
+      <h1 style="font-size:clamp(35px,5vw,85px)">
+        ${draw
+          ? 'UNENTSCHIEDEN!'
+          : escape(s.teamNames[win]).toUpperCase()
+            + ' GEWINNT!'}
+      </h1>
+
+      <div class="grid force-two space">
+        ${[0,1].map(t => `
+          <div class="score ${t ? 'red' : ''}"
+            style="border:3px solid ${
+              draw || t === win
+                ? '#f6d58c'
+                : 'transparent'
+            }">
+
+            ${t ? '🦌' : '🎄'}
+            ${escape(s.teamNames[t])}
+
+            <div class="number">${fmt(sums[t])}</div>
+
+            <div>${escape(r.unit)}</div>
+
+            <div class="tag space">
+              ${draw
+                ? '+0,5 Hauptspielpunkte'
+                : t === win
+                  ? '+1 Hauptspielpunkt'
+                  : '0 Hauptspielpunkte'}
+            </div>
+          </div>
+        `).join('')}
+      </div>
+
+      <div class="eyebrow space">
+        NEUER GESAMTSPIELSTAND
+      </div>
+
+      <div style="font-size:6vw;color:var(--gold);
+        font-weight:900">
+        ${fmt(sc[0])} : ${fmt(sc[1])}
+      </div>
+
+      <p>
+        Noch ${4-r.main} Hauptspiele ·
+        ${25-s.history.length} Duelle
+      </p>
+    </section>
+  `);
+
+  showConfetti();
+
+  [392, 523, 659, 784, 1047].forEach((f,i) => {
+    showTone(f, 0.7, i * 0.22);
+  });
+}
+
+render = function() {
+  animatedRender();
+
+  if (!tvMode || !room || session?.role !== 'host') {
+    return;
+  }
+
+  const s = room.state;
+  const key = session.code + ':' + s.current;
+
+  if (s.phase === 'done') {
+    if (lastCeremony === key + ':final') return;
+    lastCeremony = key + ':final';
+
+    showConfetti();
+
+    [392, 523, 659, 784, 1047, 1319].forEach((f,i) => {
+      showTone(f, 0.9, i * 0.25);
+    });
+
+    return;
+  }
+
+  if (s.phase !== 'reveal') return;
+  if (s.current % 5 !== 4) return;
+
+  if (lastCeremony === key) return;
+  lastCeremony = key;
+
+  setTimeout(() => {
+    if (!room || session?.code + ':' +
+        room.state.current !== key) return;
+
+    if (room.state.phase !== 'reveal') return;
+
+    mainCeremony(room.state);
+    window.scrollTo(0, 0);
+  }, 12000);
+};
+
 init();
 })();
